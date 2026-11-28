@@ -1,0 +1,19 @@
+use std::env;
+
+pub type Result<T> = std::result::Result<T, AppErrors>;
+
+#[derive(Debug, thiserror::Error)]
+pub enum AppErrors {
+    //#[error("erreur d'entrée sortie : {0}")]
+    //Io(#[from] std::io::Error),
+    #[error("erreur MongoDB : {0}")]
+    MongoError(#[from] mongodb::error::Error),
+    #[error("erreur .env : {0}")]
+    VarErrors(#[from] env::VarError),
+    #[error("erreur date dans le passé : {0}")]
+    DateInPast(String),
+    #[error("erreur nom invalide : {0}")]
+    InvalidName(String),
+    #[error("erreur tache introuvable : {0}")]
+    NotFound(String),
+}

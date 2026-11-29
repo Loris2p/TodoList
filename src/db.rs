@@ -45,8 +45,22 @@ impl TaskRepository {
         task.id = res;
         Ok(task)
     }
+    pub async fn find_filtered(
+        &self,
+        name: Option<&str>,
+        status: Option<TaskStatus>,
+    ) -> Result<Vec<Task>> {
+        let mut filter = doc! {};
+        if let Some(name) = name {
+            filter.insert("name", name);
+        }
+        if let Some(status) = status {
+            filter.insert("status", bson::to_bson(&status)?);
+        }
+        Ok(self.collection.find(filter).await?.try_collect().await?)
+    }
     pub async fn find_all(&self) -> Result<Vec<Task>> {
-        Ok(self.collection.find(doc! {}).await?.try_collect().await?)
+        self.find_filtered(None, None).await
     }
     pub async fn find_by_id(&self, id: ObjectId) -> Result<Task> {
         self.collection
@@ -72,20 +86,9 @@ impl TaskRepository {
         }
     }
     pub async fn find_by_name(&self, name: &str) -> Result<Vec<Task>> {
-        Ok(self
-            .collection
-            .find(doc! {"name":name})
-            .await?
-            .try_collect()
-            .await?)
+        self.find_filtered(Some(name), None).await
     }
     pub async fn find_by_status(&self, status: TaskStatus) -> Result<Vec<Task>> {
-        let status = bson::to_bson(&status)?;
-        Ok(self
-            .collection
-            .find(doc! {"status":status})
-            .await?
-            .try_collect()
-            .await?)
+        self.find_filtered(None, Some(status)).await
     }
 }

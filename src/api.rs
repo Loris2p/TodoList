@@ -140,14 +140,8 @@ pub async fn get_all_tasks(
     State(repo): State<TaskRepository>,
     Query(query): Query<TaskQuery>,
 ) -> Result<impl IntoResponse> {
-    let tasks = match (query.name, query.status) {
-        (Some(name), _) => repo.find_by_name(&name).await?,
-        (None, Some(status)) => {
-            let status = TaskStatus::try_from(status)?;
-            repo.find_by_status(status).await?
-        }
-        (None, None) => repo.find_all().await?,
-    };
+    let status = query.status.map(TaskStatus::try_from).transpose()?;
+    let tasks = repo.find_filtered(query.name.as_deref(), status).await?;
     let res = tasks
         .into_iter()
         .map(TaskResponseDTO::from)

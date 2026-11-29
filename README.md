@@ -50,7 +50,7 @@ docker run --rm --env-file .env -p 3000:3000 todolist
 - `GET /health` — Vérification de disponibilité (*liveness*)
 - `GET /health/ready` — Vérification de la connexion MongoDB (*readiness*)
 - `POST /tasks` — Créer une tâche (nom non vide, date non antérieure à maintenant)
-- `GET /tasks` — Lister les tâches (filtres optionnels `?name=...` ou `?status=...`)
+- `GET /tasks` — Lister les tâches (filtres combinables `?name=...` et `?status=...`)
 - `GET /tasks/{id}` — Récupérer une tâche par identifiant
 - `PATCH /tasks/{id}` — Modifier partiellement une tâche
 - `DELETE /tasks/{id}` — Supprimer une tâche

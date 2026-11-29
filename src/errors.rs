@@ -10,8 +10,8 @@ pub type Result<T> = std::result::Result<T, AppErrors>;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppErrors {
-    //#[error("erreur d'entrée sortie : {0}")]
-    //Io(#[from] std::io::Error),
+    #[error("erreur d'entrée sortie : {0}")]
+    Io(#[from] std::io::Error),
     #[error("erreur MongoDB : {0}")]
     MongoError(#[from] mongodb::error::Error),
     #[error("erreur .env : {0}")]
@@ -35,7 +35,10 @@ impl IntoResponse for AppErrors {
     fn into_response(self) -> Response {
         let internal_error_message = "erreur interne du serveur".to_string();
         let (status, message): (StatusCode, String) = match self {
-            AppErrors::MongoError(_) | AppErrors::VarErrors(_) | AppErrors::BsonError(_) => {
+            AppErrors::MongoError(_)
+            | AppErrors::VarErrors(_)
+            | AppErrors::BsonError(_)
+            | AppErrors::Io(_) => {
                 eprintln!("Erreur interne {self}");
                 (StatusCode::INTERNAL_SERVER_ERROR, internal_error_message)
             }

@@ -13,7 +13,6 @@ pub struct CreateTaskDTO {
 }
 #[derive(Deserialize)]
 pub struct UpdateTaskDTO {
-    pub id: String,
     pub name: Option<String>,
     pub status: Option<TaskStatus>,
     pub date: Option<String>,

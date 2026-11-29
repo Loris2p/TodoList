@@ -17,7 +17,7 @@ pub struct Task {
     pub description: Option<String>,
 }
 impl Task {
-    fn validate_name(name: impl Into<String>) -> Result<String> {
+    pub(crate) fn validate_name(name: impl Into<String>) -> Result<String> {
         let name = name.into();
         if name.trim().is_empty() {
             Err(AppErrors::InvalidName("nom de tâche vide".into()))
@@ -55,9 +55,6 @@ impl Task {
             date,
             description: description.into(),
         })
-    }
-    pub fn print(&self) {
-        //let j = serde_json::to_string_pretty(self)?;
     }
 }
 impl TryFrom<String> for TaskStatus {

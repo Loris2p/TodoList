@@ -1,0 +1,8 @@
+/target
+.git
+.gitignore
+.env
+.idea
+plan.md
+README.md
+tests

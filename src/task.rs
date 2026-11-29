@@ -10,11 +10,11 @@ pub enum TaskStatus {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Task {
     #[serde(rename = "_id", skip_serializing_if = "Option::is_none")]
-    id: Option<ObjectId>,
-    name: String,
-    status: TaskStatus,
-    date: DateTime,
-    description: Option<String>,
+    pub id: Option<ObjectId>,
+    pub name: String,
+    pub status: TaskStatus,
+    pub date: DateTime,
+    pub description: Option<String>,
 }
 impl Task {
     fn validate_name(name: impl Into<String>) -> Result<String> {
@@ -39,7 +39,7 @@ impl Task {
         }
         Ok(Self {
             id: None,
-            name: name.into(),
+            name,
             date,
             status: TaskStatus::EnCours,
             description: description.into(),
@@ -50,7 +50,7 @@ impl Task {
         let date = DateTime::now();
         Ok(Self {
             id: None,
-            name: name,
+            name,
             status: TaskStatus::EnCours,
             date,
             description: description.into(),
@@ -58,5 +58,20 @@ impl Task {
     }
     pub fn print(&self) {
         //let j = serde_json::to_string_pretty(self)?;
+    }
+}
+impl TryFrom<String> for TaskStatus {
+    type Error = AppErrors;
+
+    fn try_from(value: String) -> Result<TaskStatus> {
+        let v = value.to_ascii_uppercase();
+        match v.as_ref() {
+            "ENCOURS" => Ok(TaskStatus::EnCours),
+            "FINIE" => Ok(TaskStatus::Finie),
+            "ANNULEE" => Ok(TaskStatus::Annulee),
+            _ => Err(AppErrors::InvalidStatus(
+                "status de task inconnu".to_string(),
+            )),
+        }
     }
 }

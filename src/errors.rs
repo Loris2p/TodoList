@@ -16,4 +16,8 @@ pub enum AppErrors {
     InvalidName(String),
     #[error("erreur tache introuvable : {0}")]
     NotFound(String),
+    #[error("erreur status de tache incorect : {0}")]
+    InvalidStatus(String),
+    #[error("erreur de conversion de la DateTime : {0}")]
+    MongoDateError(#[from] mongodb::bson::datetime::Error),
 }

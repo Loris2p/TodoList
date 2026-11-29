@@ -27,6 +27,7 @@ use crate::{
     ),
     paths(
         health,
+        ready,
         create_task,
         get_all_tasks,
         get_task,
@@ -58,6 +59,7 @@ pub struct TaskQuery {
 pub fn router(repo: TaskRepository) -> Router {
     Router::new()
         .route("/health", get(health))
+        .route("/health/ready", get(ready))
         .route("/tasks", get(get_all_tasks).post(create_task))
         .route(
             "/tasks/{id}",
@@ -78,6 +80,31 @@ pub fn router(repo: TaskRepository) -> Router {
 )]
 pub async fn health() -> StatusCode {
     StatusCode::OK
+}
+
+#[utoipa::path(
+    get,
+    path = "/health/ready",
+    tag = "health",
+    responses(
+        (status = 200, description = "Service prêt (MongoDB joignable)"),
+        (status = 503, description = "Service indisponible (MongoDB injoignable)", body = ErrorResponseDTO)
+    )
+)]
+pub async fn ready(State(repo): State<TaskRepository>) -> impl IntoResponse {
+    match repo.ping().await {
+        Ok(()) => StatusCode::OK.into_response(),
+        Err(err) => {
+            tracing::error!("Readiness check échoué : {err}");
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(ErrorResponseDTO {
+                    error: "base de données indisponible".to_string(),
+                }),
+            )
+                .into_response()
+        }
+    }
 }
 
 #[utoipa::path(

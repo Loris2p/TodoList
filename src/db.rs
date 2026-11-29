@@ -20,14 +20,20 @@ pub async fn connect() -> Result<Database> {
 }
 #[derive(Clone)]
 pub struct TaskRepository {
+    db: Database,
     collection: mongodb::Collection<Task>,
 }
 
 impl TaskRepository {
     pub fn new(db: &Database) -> Self {
         Self {
+            db: db.clone(),
             collection: db.collection::<Task>("tasks"),
         }
+    }
+    pub async fn ping(&self) -> Result<()> {
+        self.db.run_command(doc! { "ping": 1 }).await?;
+        Ok(())
     }
     pub async fn create(&self, mut task: Task) -> Result<Task> {
         let res = self

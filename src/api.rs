@@ -7,17 +7,50 @@ use axum::{
 };
 use mongodb::bson::{DateTime, oid::ObjectId};
 use serde::Deserialize;
+use utoipa::{IntoParams, OpenApi};
+use utoipa_swagger_ui::SwaggerUi;
 
 use crate::{
     db::TaskRepository,
-    dtos::{CreateTaskDTO, TaskResponseDTO, UpdateTaskDTO},
+    dtos::{CreateTaskDTO, ErrorResponseDTO, TaskResponseDTO, UpdateTaskDTO},
     errors::Result,
     task::{Task, TaskStatus},
 };
 
-#[derive(Deserialize)]
+#[derive(OpenApi)]
+#[openapi(
+    info(
+        title = "TodoList Microservice API",
+        version = "0.1.0",
+        description = "API REST de gestion de tâches (Rust + Axum + MongoDB)"
+    ),
+    paths(
+        health,
+        create_task,
+        get_all_tasks,
+        get_task,
+        update_task,
+        delete_task
+    ),
+    components(schemas(
+        TaskStatus,
+        CreateTaskDTO,
+        UpdateTaskDTO,
+        TaskResponseDTO,
+        ErrorResponseDTO
+    )),
+    tags(
+        (name = "tasks", description = "Opérations CRUD sur les tâches"),
+        (name = "health", description = "Vérification de l'état du service")
+    )
+)]
+pub struct ApiDoc;
+
+#[derive(Deserialize, IntoParams)]
 pub struct TaskQuery {
+    /// Filtre exact par nom de tâche
     pub name: Option<String>,
+    /// Filtre par statut (EnCours, Finie, Annulee — insensible à la casse)
     pub status: Option<String>,
 }
 
@@ -29,13 +62,32 @@ pub fn router(repo: TaskRepository) -> Router {
             "/tasks/{id}",
             get(get_task).patch(update_task).delete(delete_task),
         )
+        .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
         .with_state(repo)
 }
 
+#[utoipa::path(
+    get,
+    path = "/health",
+    tag = "health",
+    responses(
+        (status = 200, description = "Service opérationnel")
+    )
+)]
 pub async fn health() -> StatusCode {
     StatusCode::OK
 }
 
+#[utoipa::path(
+    post,
+    path = "/tasks",
+    tag = "tasks",
+    request_body = CreateTaskDTO,
+    responses(
+        (status = 201, description = "Tâche créée", body = TaskResponseDTO),
+        (status = 400, description = "Données invalides (nom vide ou date dans le passé)", body = ErrorResponseDTO)
+    )
+)]
 pub async fn create_task(
     State(repo): State<TaskRepository>,
     Json(dto): Json<CreateTaskDTO>,
@@ -45,6 +97,16 @@ pub async fn create_task(
     Ok((StatusCode::CREATED, Json(TaskResponseDTO::from(res))))
 }
 
+#[utoipa::path(
+    get,
+    path = "/tasks",
+    tag = "tasks",
+    params(TaskQuery),
+    responses(
+        (status = 200, description = "Liste des tâches", body = [TaskResponseDTO]),
+        (status = 400, description = "Statut de filtre invalide", body = ErrorResponseDTO)
+    )
+)]
 pub async fn get_all_tasks(
     State(repo): State<TaskRepository>,
     Query(query): Query<TaskQuery>,
@@ -64,6 +126,19 @@ pub async fn get_all_tasks(
     Ok(Json(res))
 }
 
+#[utoipa::path(
+    get,
+    path = "/tasks/{id}",
+    tag = "tasks",
+    params(
+        ("id" = String, Path, description = "Identifiant MongoDB (ObjectId hexadécimal)")
+    ),
+    responses(
+        (status = 200, description = "Tâche trouvée", body = TaskResponseDTO),
+        (status = 400, description = "Identifiant invalide", body = ErrorResponseDTO),
+        (status = 404, description = "Tâche introuvable", body = ErrorResponseDTO)
+    )
+)]
 pub async fn get_task(
     State(repo): State<TaskRepository>,
     Path(id): Path<String>,
@@ -73,6 +148,20 @@ pub async fn get_task(
     Ok(Json(TaskResponseDTO::from(task)))
 }
 
+#[utoipa::path(
+    patch,
+    path = "/tasks/{id}",
+    tag = "tasks",
+    params(
+        ("id" = String, Path, description = "Identifiant MongoDB (ObjectId hexadécimal)")
+    ),
+    request_body = UpdateTaskDTO,
+    responses(
+        (status = 200, description = "Tâche mise à jour", body = TaskResponseDTO),
+        (status = 400, description = "Données ou identifiant invalides", body = ErrorResponseDTO),
+        (status = 404, description = "Tâche introuvable", body = ErrorResponseDTO)
+    )
+)]
 pub async fn update_task(
     State(repo): State<TaskRepository>,
     Path(id): Path<String>,
@@ -99,6 +188,19 @@ pub async fn update_task(
     Ok(Json(TaskResponseDTO::from(updated)))
 }
 
+#[utoipa::path(
+    delete,
+    path = "/tasks/{id}",
+    tag = "tasks",
+    params(
+        ("id" = String, Path, description = "Identifiant MongoDB (ObjectId hexadécimal)")
+    ),
+    responses(
+        (status = 204, description = "Tâche supprimée"),
+        (status = 400, description = "Identifiant invalide", body = ErrorResponseDTO),
+        (status = 404, description = "Tâche introuvable", body = ErrorResponseDTO)
+    )
+)]
 pub async fn delete_task(
     State(repo): State<TaskRepository>,
     Path(id): Path<String>,

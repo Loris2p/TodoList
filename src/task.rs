@@ -17,7 +17,7 @@ pub struct Task {
     pub description: Option<String>,
 }
 impl Task {
-    pub(crate) fn validate_name(name: impl Into<String>) -> Result<String> {
+    fn validate_name(name: impl Into<String>) -> Result<String> {
         let name = name.into();
         if name.trim().is_empty() {
             Err(AppErrors::InvalidName("nom de tâche vide".into()))
@@ -25,18 +25,31 @@ impl Task {
             Ok(name.trim().to_string())
         }
     }
+    fn validate_date(date: DateTime) -> Result<DateTime> {
+        let now = DateTime::now();
+        if date < now {
+            Err(AppErrors::DateInPast(format!(
+                "date {date} avant la date actuelle {now}"
+            )))
+        } else {
+            Ok(date)
+        }
+    }
+    pub fn set_name(&mut self, name: impl Into<String>) -> Result<()> {
+        self.name = Self::validate_name(name)?;
+        Ok(())
+    }
+    pub fn set_date(&mut self, date: DateTime) -> Result<()> {
+        self.date = Self::validate_date(date)?;
+        Ok(())
+    }
     pub fn new(
         name: impl Into<String>,
         date: DateTime,
         description: impl Into<Option<String>>,
     ) -> Result<Self> {
         let name = Self::validate_name(name)?;
-        let now = DateTime::now();
-        if date < now {
-            return Err(AppErrors::DateInPast(format!(
-                "date {date} avant la date actuelle {now}"
-            )));
-        }
+        let date = Self::validate_date(date)?;
         Ok(Self {
             id: None,
             name,

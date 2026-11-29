@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::{
     db::TaskRepository,
     dtos::{CreateTaskDTO, TaskResponseDTO, UpdateTaskDTO},
-    errors::{AppErrors, Result},
+    errors::Result,
     task::{Task, TaskStatus},
 };
 
@@ -82,20 +82,14 @@ pub async fn update_task(
     let mut task = repo.find_by_id(oid).await?;
 
     if let Some(name) = dto.name {
-        task.name = Task::validate_name(name)?;
+        task.set_name(name)?;
     }
     if let Some(status) = dto.status {
         task.status = status;
     }
     if let Some(date_str) = dto.date {
         let date = DateTime::parse_rfc3339_str(&date_str)?;
-        let now = DateTime::now();
-        if date < now {
-            return Err(AppErrors::DateInPast(format!(
-                "date {date} avant la date actuelle {now}"
-            )));
-        }
-        task.date = date;
+        task.set_date(date)?;
     }
     if let Some(description) = dto.description {
         task.description = Some(description);

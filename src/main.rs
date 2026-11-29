@@ -1,13 +1,11 @@
-mod api;
-mod db;
-mod dtos;
-mod errors;
-mod task;
-
+use std::env;
 use tokio::net::TcpListener;
 
-use crate::{db::TaskRepository, errors::AppErrors};
-use std::env;
+use TodoList::{
+    api,
+    db::{self, TaskRepository},
+    errors::AppErrors,
+};
 #[tokio::main]
 async fn main() -> Result<(), AppErrors> {
     dotenvy::dotenv().ok();

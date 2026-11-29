@@ -39,7 +39,7 @@ impl IntoResponse for AppErrors {
             | AppErrors::VarErrors(_)
             | AppErrors::BsonError(_)
             | AppErrors::Io(_) => {
-                eprintln!("Erreur interne {self}");
+                tracing::error!("Erreur interne : {self}");
                 (StatusCode::INTERNAL_SERVER_ERROR, internal_error_message)
             }
             AppErrors::DateInPast(s) => (StatusCode::BAD_REQUEST, s),

@@ -7,6 +7,7 @@ use axum::{
 };
 use mongodb::bson::{DateTime, oid::ObjectId};
 use serde::Deserialize;
+use tower_http::trace::TraceLayer;
 use utoipa::{IntoParams, OpenApi};
 use utoipa_swagger_ui::SwaggerUi;
 
@@ -63,6 +64,7 @@ pub fn router(repo: TaskRepository) -> Router {
             get(get_task).patch(update_task).delete(delete_task),
         )
         .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
+        .layer(TraceLayer::new_for_http())
         .with_state(repo)
 }
 

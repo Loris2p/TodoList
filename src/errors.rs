@@ -20,4 +20,6 @@ pub enum AppErrors {
     InvalidStatus(String),
     #[error("erreur de conversion de la DateTime : {0}")]
     MongoDateError(#[from] mongodb::bson::datetime::Error),
+    #[error("erreur bson : {0}")]
+    BsonError(#[from] mongodb::bson::ser::Error),
 }
